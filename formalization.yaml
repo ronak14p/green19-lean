@@ -1,0 +1,150 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Solution.lean builds and passes Palomar's Comparator (lake comparator, three kernels) locally on Lean v4.35.0 (pinned here) and on v4.35.0-rc2.
+# Not yet run through Palomar's hosted preflight workflow.
+version: "v0.4"
+
+project:
+  name: "Ben Green's Open Problem 19: the popular-corner exponent C = 4 in F_2^n x F_2^n, in Lean 4"
+  description: >-
+    A Lean 4 / Mathlib formalization of the exact characterization "a real exponent c is valid in Ben Green's
+    Open Problem 19 if and only if c >= 4", hence C = 4. Valid means: there is an absolute K > 0 such that for
+    every density alpha in (0,1) and every sufficiently large n, every subset A of F_2^n x F_2^n of density at
+    least alpha has a nonzero d for which the set of corners (x,y), (x+d,y), (x,y+d) in A has at least
+    K alpha^c N^2 elements, N = 2^n. The upper bound (c = 4 is valid) formalizes Mandache's regularity argument
+    on F_2^n with a finite weighted triforce inequality; the lower bound (no c < 4 is valid) formalizes the
+    Behrend / Ruzsa-Szemeredi construction with random labellings and finite-product concentration. The proof
+    uses only the standard axioms propext, Classical.choice and Quot.sound.
+  authors:
+    - "Ronak Patel"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ronak Patel"
+
+classification:
+  arxiv: ["math.CO", "cs.LO"]
+  msc2020: ["05D10", "11B30", "68V20"]
+
+sources:
+  - title: "A variant of the corners theorem"
+    authors:
+      - "Matei Mandache"
+    id: "arXiv:1804.03972"
+    type: "paper"
+    location: "Math. Proc. Cambridge Philos. Soc. 171 (2021), no. 3, 607-621; Theorems on M(alpha) <= m(alpha) and the regularity lemma on F_2^n"
+    relationship: "formalizes"
+    note: "Source of 3.13 <= C <= 4, the reduction to triforce densities, and the F_2^n regularity argument giving exponent 4."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Triforce and corners"
+    authors:
+      - "Jacob Fox"
+      - "Ashwin Sah"
+      - "Mehtaab Sawhney"
+      - "David Stoner"
+      - "Yufei Zhao"
+    id: "arXiv:1903.04863"
+    type: "paper"
+    location: "Math. Proc. Cambridge Philos. Soc. 169 (2020), no. 1, 209-223; the Ruzsa-Szemeredi / Behrend upper bound for the triforce density"
+    relationship: "formalizes"
+    note: "Source of C = 4 (the construction showing that no exponent below 4 is valid)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "100 open problems"
+    authors:
+      - "Ben Green"
+    id: "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf"
+    type: "other"
+    location: "Problem 19"
+    relationship: "background"
+    note: "Statement of the problem; marked solved in the list."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/GreensOpenProblems/19.lean"
+    relationship: "builds-on"
+    note: >-
+      The definitions IsCorner, S, ValidExponent, C and the statement green_19 are copied from this file
+      (statement there is sorry).
+  - id: "https://github.com/GuillaumeBAUD-coder/open-math-agents"
+    relationship: "other"
+    note: >-
+      Pull requests #3878 (a conditional reduction of green_19 to two hypotheses H1 and H2) and #4879 (a proof of H2)
+      were merged on 2026-11-27. The hypothesis H1 (the regularity half) was not proved there. This formalization
+      does not use them; its route differs (weighted kernels and Mandache's tensor-power trick).
+
+status:
+  scope: >-
+    Complete: the exact characterization of valid exponents and C = 4. Not formalized: the omega(delta^4) part of
+    Fox-Sah-Sawhney-Stoner-Zhao (needs the triangle removal lemma and is not needed for C = 4), and the squares question.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Green19.green_19"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini 4 (lead agent and worker agents)"]
+      framework: "multi-agent pipeline (OMA paper track, lane 1)"
+      tool_setup: "Lean 4.33.1 and Mathlib checkout, lake, formal-conjectures at the pinned commit (original proof files only)"
+      prompting_notes: "The Lean proof of the original (standalone and bridge) files was produced by this pipeline. No human wrote the proof."
+      cost:
+        hardware: "one Linux workstation (20 CPU threads, 32 GB RAM)"
+    - method: "agent"
+      models: ["Claude Opus 5.5 (lead editor, high effort)", "Claude Sonnet 5.5 (independent execution and red-team workers)"]
+      framework: "Claude Code"
+      tool_setup: "Independent recompilation, axiom enumeration, leanchecker replay, Expr comparison of the bridge, statement-fidelity review against Green's list and both source papers, brute-force checks of the construction"
+      prompting_notes: "Audit of the original 4.33.1 files only; the audited Lean files were not modified by the audit."
+    - method: "agent"
+      models: ["Claude Sonnet 5.5 (porting worker)"]
+      framework: "Claude Code"
+      tool_setup: "Port of the audited standalone file to Lean v4.35.0-rc2 / Mathlib v4.35.0-rc2 and the module system: iterative lake builds against the Mathlib cache, Palomar's lake comparator (Lean kernel, NanoDa, con-ron), a negative control with an altered Challenge. The port changed three things in the audited text: the module header, one `attribute [-instance]` line, and two proof lines (see README.md, 'Port diff'). The unchanged Solution.lean was then re-checked on final Lean v4.35.0 / Mathlib v4.35.0 (build and comparator), which this repository pins."
+      prompting_notes: "The mathematics and proof structure are unchanged."
+  spend_usd: "subscription-based usage"
+  notes: >-
+    The Lean proof (Solution.lean) is the audited standalone file Green19.green_19.standalone.lean (SHA-256 4032046c...3036d,
+    Lean 4.33.1) ported to the module system on Lean v4.35.0-rc2 and pinned here to Lean v4.35.0; the port is described in README.md and PORT.diff of this repository.
+    The proof was produced by an AI pipeline and audited by AI reviewers; no human has read the Lean source line by line.
+    The responsible maintainer owns the submission and takes responsibility for the claim.
+
+fidelity:
+  divergences: >-
+    The standalone statement is a copy of the formal-conjectures statement and is equal to it by rfl and by Expr
+    comparison in the bridge file (Lean 4.33.1, formal-conjectures 9097e2f). The statement follows the upstream
+    reading: K is chosen before alpha, "n sufficiently large" may depend on alpha, d is required to be nonzero.
+    Green's text writes A subset F_2^n (a slip for F_2^n x F_2^n) and omits d != 0.
+    Port note: under Lean/Mathlib v4.35.0-rc2 (observed there; the same Solution.lean also builds and passes the comparator on the pinned v4.35.0) the Challenge elaborates `AddCommGroup (ZMod 2)` through
+    Mathlib's instance `instAddCommGroupOfIsSimpleAddGroupOfIsNilpotent` (the same group structure, a different instance
+    path from the one used under Lean 4.33.1). Challenge.lean and the four definitions in Solution.lean are elaborated
+    identically; the Solution erases that instance only after the definitions, so that its linear-algebra lemmas work.
+    The upstream formal-conjectures statement at its own pinned toolchain has not been compared to this one by Expr
+    equality in the 4.35 world.
+
+review:
+  status: "agent-reviewed"
+  reviewers: ["Two independent AI audits (Claude Opus 5.5 lead editor, Claude Sonnet 5.5 red team); no human review"]
+  notes: "No human has read the Lean source line by line."
+
+alignment:
+  namespace: "Green19"
+  statements:
+    - source: "Green, Problem 19; Fox-Sah-Sawhney-Stoner-Zhao, C = 4"
+      lean: "Green19.green_19"
+      module: "Solution"
+      status: "proved"
+      note: "Equal to the formal-conjectures declaration of the same name."
+    - source: "Mandache, upper bound C <= 4 (popular difference with alpha^4 corners)"
+      lean: "Green19.validExponent_four"
+      module: "Solution"
+      status: "proved"
+    - source: "Fox-Sah-Sawhney-Stoner-Zhao / Mandache, no exponent below 4"
+      lean: "Green19.not_validExponent_of_lt_four"
+      module: "Solution"
+      status: "proved"

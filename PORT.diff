@@ -1,0 +1,46 @@
+--- avon-formal-proofs@v1.1.0-green19:proofs/Green19.green_19.standalone.lean (Lean 4.33.1, SHA-256 4032046c...3036d)
++++ Solution.lean
+@@ -1,4 +1,8 @@
+-import Mathlib
++module
++
++public import Mathlib
++
++@[expose] public section
+ 
+ /-!
+ # Ben Green's Open Problem 19 (solved: C = 4, Mandache; Fox–Sah–Sawhney–Stoner–Zhao): Popular Corners in `𝔽₂ n × 𝔽₂ n` and Triforce Densities
+@@ -57,6 +61,16 @@
+ /-- The infimum of all valid exponents. -/
+ noncomputable def C : ℝ := sInf {c | ValidExponent c}
+ 
++/-
++Port note (Lean v4.35.0-rc2 / Mathlib v4.35.0-rc2): from here on, remove Mathlib's instance
++`instAddCommGroupOfIsSimpleAddGroupOfIsNilpotent`. In this Mathlib it is selected for
++`AddCommGroup (ZMod 2)` instead of the ring-derived instance, and then
++`AddCommGroup (V →ₗ[ZMod 2] ZMod 2)`, `AddCommGroup ↥W` and `Submodule.exists_isCompl` for
++`ZMod 2`-vector spaces no longer resolve. The four definitions above are elaborated before this
++line, exactly as in `Challenge.lean`.
++-/
++attribute [-instance] instAddCommGroupOfIsSimpleAddGroupOfIsNilpotent
++
+ /-- Finite weighted triforce functional on a product of three finite probability spaces. -/
+ def weightedTriforce {ι₁ ι₂ ι₃ : Type*} [Fintype ι₁] [Fintype ι₂] [Fintype ι₃]
+     (p : ι₁ → ℝ) (q : ι₂ → ℝ) (r : ι₃ → ℝ) (f : ι₁ → ι₂ → ι₃ → ℝ) : ℝ :=
+@@ -4801,6 +4815,7 @@
+   refine hpop.mono fun n hn A hA => ?_
+   obtain ⟨d, hd0, hdcard⟩ := hn A hA
+   refine ⟨d, hd0, ?_⟩
++  show ((S d A).card : ℝ) ≥ 1 / 2 * α ^ (4 : ℝ) * (Fintype.card (𝔽₂ n) : ℝ) ^ 2
+   rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+   linarith
+ 
+@@ -5548,7 +5563,7 @@
+   calc
+     ∏ b ∈ T, (∑ ω : Idx → A, Real.exp (t * (E b ω - μ))) / (Fintype.card (Idx → A) : ℝ)
+         ≤ ∏ _b ∈ T, Real.exp (t ^ 2 / 8) := by
+-      refine Finset.prod_le_prod (fun b _ => by positivity) (fun b hb => hsingle b hb)
++      refine Finset.prod_le_prod₀ (fun b _ => by positivity) (fun b hb => hsingle b hb)
+     _ = (Real.exp (t ^ 2 / 8)) ^ T.card := by simp
+     _ = Real.exp ((T.card : ℝ) * t ^ 2 / 8) := by
+       rw [← Real.exp_nat_mul]
